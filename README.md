@@ -155,4 +155,25 @@ I studied Zoho CRM, Salesforce, HubSpot, Pipedrive and TeleCRM. The recurring pa
 Token expiry & rate-limiting on login · audit log of permission changes and exports · hierarchy-based visibility ("my team's leads") · invitations/registration · several roles per user · deploy behind HTTPS.
 
 ## 9. Challenges, learnings & AI usage
-> **Fill this in with your own words before submitting** - what you researched, what was hard, which AI tools you used for what, which AI suggestions you rejected or improved and why. The reviewers explicitly assess this.
+
+### Research
+I looked at how Zoho CRM, Salesforce, HubSpot, Pipedrive and TeleCRM handle access control. The main finding was that mature CRMs separate **what a user can do** (actions) from **which records they can see** (visibility). 
+
+### Design challenges
+- **Tenant isolation:** every query is built from a base queryset filtered by the user's organisation. The organisation comes from the logged-in user, never from request data. I return 404 (not 403) for records a user may not see, so existence isn't leaked.
+- **Hidden fields leaking through side channels:** hiding email/phone in the API response wasn't enough, because users could still find a hidden phone number through search or CSV export. Hidden fields are now excluded from output, search and export, and can't be overwritten blind.
+- **Creating a lead with "assigned only" visibility:** a creator would not see their own new lead, so it is auto-assigned to them when they can't assign leads.
+- **Export consistency:** export reuses the list view's queryset, so it follows the same visibility, search and field masks. Cells that could run as spreadsheet formulas are neutralised.
+- **Owner vs organisation relationship:** Organisation and User reference each other, so the owner link is nullable and the owner flag is derived rather than stored on the user.
+- [ADD: any real problem you hit yourself, for example a setup, MySQL, migration or test issue, and how you solved it.]
+
+### AI usage
+I used Claude (Anthropic) for [ADD what you used it for: research, planning the data model, generating the initial backend/frontend code, tests, README]. I did not accept the output blindly. I [ADD what you actually did: read every file, ran the tests, changed X because Y, rejected Z]. For example, [ADD one concrete suggestion you questioned or changed, and why].
+
+### What I verified myself
+- I ran the automated tests (`python manage.py test`) and [ADD result].
+- I tested as different users and confirmed that permissions differ, that editing a template changes access on the next request, and that direct API calls are blocked.
+
+### Learnings
+Backend enforcement matters more than hiding buttons; row-level tenant filtering is only safe if every query goes through one tenant-filtered base queryset; and visibility rules must be tested across every surface (list, detail, search, export).
+
